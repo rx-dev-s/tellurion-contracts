@@ -383,7 +383,7 @@ engine/BacktestRequest.EffectiveFillTiming() FillTiming
 engine/BacktestRequest.EffectiveKernel() string
 engine/BacktestRequest.Validate() error
 engine/BacktestRequest.ValidateRunSpec() error
-engine/BacktestResponse struct{ID string; Status string; Strategy string; StrategyGitHash string; StartDate string; EndDate string; TotalReturn float64; AnnualReturn float64; SharpeRatio float64; SortinoRatio float64; MaxDrawdown float64; MaxDrawdownDate string; WinRate float64; TotalTrades int; WinTrades int; LoseTrades int; AvgHoldingDays float64; CalmarRatio float64; StartedAt string; CompletedAt string; Error string; PortfolioValues []domain.PortfolioValue; Trades []domain.Trade; StockPool []string; InitialCapital float64; FillTiming string; InvalidReasons []string; UniverseMaxSize *int; KnownBias []string}
+engine/BacktestResponse struct{ID string; Status string; Strategy string; StrategyGitHash string; StartDate string; EndDate string; TotalReturn float64; AnnualReturn float64; SharpeRatio float64; SortinoRatio float64; MaxDrawdown float64; MaxDrawdownDate string; WinRate float64; TotalTrades int; WinTrades int; LoseTrades int; AvgHoldingDays float64; CalmarRatio float64; StartedAt string; CompletedAt string; Error string; PortfolioValues []domain.PortfolioValue; Trades []domain.Trade; StockPool []string; InitialCapital float64; FillTiming string; InvalidReasons []string; UniverseMaxSize *int; KnownBias []string; UniverseProvenance *UniverseProvenance}
 engine/BacktestRunner interface{RunBacktest func(context.Context, string, []string, string, string) (*domain.BacktestResult, error)}
 engine/BarEmission struct{SymbolIdx int32; Source EmitSource}
 engine/CalendarHash([]time.Time) string
@@ -562,6 +562,7 @@ engine/TradingConfig struct{StampTaxRate float64; StampTaxRateBefore float64; Mi
 engine/TradingConfig.WithDefaults() TradingConfig
 engine/TradingDaysPerYear = 252
 engine/UniverseHash([]string) string
+engine/UniverseProvenance struct{PoolSource string; UniverseSize int; Windows int; Delisted int; Uncovered int; Degraded bool; Reason string}
 engine/ValidateParamsWrite(int, HostRegionDeclaration) error
 engine/ValidateStrength(float64) error
 engine/ValidateTargetWeight(float64) error

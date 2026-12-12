@@ -308,6 +308,45 @@ type BacktestResponse struct {
 	// 可以不同）。两处各写一份就必然漂移，所以生产者统一走
 	// FillTiming.KnownBiases()，不许自己拼列表。
 	KnownBias []string `json:"known_bias,omitempty"`
+
+	// UniverseProvenance 标注**产出本结果的票池来源**（ODR-078 D5）。
+	//
+	// nil = 未标注（历史结果，或没走引擎装配的其它生产路径）。**没记 ≠ 记了
+	// current**：把未标注读成 pool_source=current 会给历史结果凭空安一个
+	// 它从未声明过的口径，与 fill_timing 的空值纪律同一条。
+	UniverseProvenance *UniverseProvenance `json:"universe_provenance,omitempty"`
+}
+
+// UniverseProvenance 是单次回测的票池来源标注（ODR-078 D5）。
+//
+// 为什么必须随结果走：上市日历没接上时引擎不按日在市过滤，票池退化为
+// 「按今天的名单回测历史」（pool_source=current，幸存者偏差仍在），而结果里
+// 的指标与这个退化**长得完全一样** —— 只靠 /readyz 与启动日志说明，读结果
+// 的人（UI / agent / 报告层）根本看不见，会把「没接线」误读成「偏差已修好」。
+//
+// 形状对齐 listingseed 的 /api/listing-windows/status，但**只放本 run 真的
+// 用到的量**：日历的 as_of / fetched_at 属进程级种子元数据（同一份取数被所有
+// run 共享、进程内不再刷新），读面在 GET /api/listing-windows/status；复制进
+// 每条结果只会多一个会与种子漂移的副本。
+type UniverseProvenance struct {
+	// PoolSource 取 "point_in_time" / "current"（与 listingseed.PoolSource*
+	// 同词）。point_in_time = 每个回放日按真实在市名单过滤；current = 没拿到
+	// 日历，票池原样使用 —— 幸存者偏差仍在。
+	PoolSource string `json:"pool_source"`
+	// UniverseSize 是本 run 冻结的 RunUniverse 规模（排序去重后）。
+	UniverseSize int `json:"universe_size"`
+	// Windows / Delisted 是本 run 用到的日历条数 / 其中带退市日的条数。
+	Windows  int `json:"windows"`
+	Delisted int `json:"delisted"`
+	// Uncovered 是票池里在日历中**查不到**的标的数：这些票每个回放日都会被
+	// 剔除（宁可漏也不凭空假设在市）。无日历时恒为 0 —— 那不是「全覆盖」，
+	// 是「未按日历判定」，读方要靠 Degraded 区分。
+	Uncovered int `json:"uncovered"`
+	// Degraded = 本 run 没有可用日历（universe 未按日在市过滤）。
+	// Reason 是引擎侧能观察到的原因；上游取数失败的具体错误在 listing
+	// status 读面，不复制进结果。
+	Degraded bool   `json:"degraded"`
+	Reason   string `json:"reason,omitempty"`
 }
 
 // ResultSpec 冻结（K9）：BacktestResponse.Status 的三值语义集。

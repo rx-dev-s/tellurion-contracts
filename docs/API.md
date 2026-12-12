@@ -467,7 +467,8 @@ go run ./tools/check_surface_freeze -update # 重生成冻结基线（改签名/
 | `BacktestRunner.RunBacktest` | method | stable | `(ctx, strategyName, stockPool, startDate, endDate) → (*domain.BacktestResult, error)`；字符串日期是这条口的既有形状，别改成 time.Time 而不升版本 |
 | `BacktestRequest` | type | **frozen** | `RunSpec` 的承载物（§5.1）：策略 / 票池 / 区间 / 资金 / 频率 / 内核 / 引擎参数 / 信号行 / 成交口径 / **策略引用与参数覆写（QT-20，可选）**。未知名拒绝（`ValidateRunSpec`）。**AD-3/AD-4（`v0.17.0`）**：`initial_capital` **必填**（未填与显式 0 都拒，不再默认 1e6）；`risk_free_rate` 是 **`*float64`**（nil = 未提供 ⇒ 引擎默认；显式 `0` = 0%，合法）。判据：`BacktestRequest.Validate` |
 | `BacktestRequest.Validate` | method | stable | 校验 `initial_capital > 0`（AD-3）与 `risk_free_rate ∈ [0,1)`（nil 放行 = 未提供，AD-4）；错误由消费方映射成 400 |
-| `BacktestResponse` | type | **frozen** | `ResultSpec` 的承载物（§5.1）：`status` 三值冻结 + `invalid_reasons` + 指标 + 净值 + 成交 |
+| `BacktestResponse` | type | **frozen** | `ResultSpec` 的承载物（§5.1）：`status` 三值冻结 + `invalid_reasons` + 指标 + 净值 + 成交 + **可选票池来源标注 `universe_provenance`（ODR-078 D5）** |
+| `UniverseProvenance` | type | stable | 单次结果的票池来源标注（ODR-078 D5）：`pool_source`（`point_in_time` / `current`，与 listingseed 同词）+ `universe_size` / `windows` / `delisted` / `uncovered` + `degraded` + `reason`。整份缺席由 `BacktestResponse.UniverseProvenance` 的**指针**表达（nil = 未标注，**不得**读成 current）；日历的 `as_of` / `fetched_at` 是进程级种子元数据，读面在 core 的 `GET /api/listing-windows/status`，不复制进结果 |
 | `SignalWeight` | type | stable | `SignalSpec` 的权重形状（§5.1；K15 目标权重流）：`Symbol` / `Weight` / `AsOf`（ISO 日期字符串） |
 | `TradingConfig` | type | **frozen** | A 股交易规则集合（费率 / 涨跌停 / 新股天数 / 融券费率）。**名字按 [`adr/0002`](adr/0002-config-族的边界处置.md) ③ 保留**（SPEC 冻结文本的伴生符号） |
 | `TradingConfig.WithDefaults` | method | **frozen** | **逐字段**填默认（不是整体替换；AUD-37 的教训：整体替换会犯「只改了一行 yaml，其余全被重置」） |

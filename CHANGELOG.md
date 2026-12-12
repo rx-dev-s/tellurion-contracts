@@ -9,6 +9,30 @@
 
 （暂无）
 
+## [v0.34.0] - 2026-12-13
+
+### 新增（纯加法，导出面 1019 → 1020（+1 类型；`BacktestResponse` 增 1 个可选字段，符号数不变））：`engine.UniverseProvenance` 票池来源结果级标注（ODR-078 D5）
+
+背景：上市日历没接上时引擎不按日在市过滤，票池退化为「按今天的名单回测历史」
+（`pool_source=current`，幸存者偏差仍在），而结果里的指标与这个退化**长得完全一样**。
+此前只有 `/readyz`（`checks.universe_listing`）与启动日志能说明这件事，读结果的人
+（UI / agent / 报告层）看不见，会把「没接线」误读成「偏差已修好」。本版把该状态收进
+**单次结果体**。
+
+- `UniverseProvenance`：`pool_source`（`point_in_time` / `current`，与 core
+  `internal/listingseed` 同词）+ `universe_size` + `windows` + `delisted` +
+  `uncovered`（票池里在日历中查不到、每个回放日都被剔除的标的数）+ `degraded` + `reason`；
+- `BacktestResponse.UniverseProvenance *UniverseProvenance`（`json:"universe_provenance,omitempty"`）：
+  **nil = 未标注**（历史结果 / 未走引擎装配的其它生产路径），存量报文逐字节不变；
+  刻意不把缺席编码成 `pool_source=current` —— 那等于给历史结果凭空安一个它从未声明过的口径；
+- 有意**不合入** `as_of` / `fetched_at`：日历口径日期属进程级种子元数据（同一份取数被所有
+  run 共享、进程内不再刷新），读面在 core 的 `GET /api/listing-windows/status`；复制进每条
+  结果只会多一个会与种子漂移的副本；
+- `conformance`：`engine.UniverseProvenance` 的四个数值字段登记进必填清单（0 是合法取值：
+  空票池 / 无退市 / 无未覆盖；整份缺席由指针表达）；
+- 消费方：core 升 pin `v0.34.0` 并在两条响应路径（写路径 `buildBacktestResponse` / 内存读
+  路径 `ResponseFromState`）填值；agent / orchestration 无消费点，可留在旧 pin。
+
 ## [v0.33.0] - 2026-12-13
 
 ### 新增（纯加法，导出面 1019 个符号 / 31 个包）：`research/` replay 形状与定义身份（F4 / ODR-078 D4）

@@ -91,6 +91,11 @@ var requiredScalarFields = map[string]scalarRule{
 			"AvgHoldingDays", "InitialCapital",
 		},
 	},
+	"engine.UniverseProvenance": {
+		reason: "票池来源标注（ODR-078 D5）：规模 / 日历条数 / 退市条数 / 未覆盖数都是本 run 实算出来的量，" +
+			"0 是合法取值（空票池 / 无退市 / 无未覆盖）；整份标注是否缺席由 BacktestResponse.UniverseProvenance 的指针表达",
+		fields: []string{"UniverseSize", "Windows", "Delisted", "Uncovered"},
+	},
 
 	"market.OHLCV": {
 		reason: "日线四价与成交量是行情记录的本体；PIT 可见时刻必填（写入闸门产出）；turnover/trade_days 已用指针（缺成交额是合法源端行为，nil ≠ 0）",
