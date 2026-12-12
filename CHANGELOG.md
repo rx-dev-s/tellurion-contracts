@@ -9,6 +9,31 @@
 
 （暂无）
 
+## [v0.33.0] - 2026-12-13
+
+### 新增（纯加法，导出面 1019 个符号 / 31 个包）：`research/` replay 形状与定义身份（F4 / ODR-078 D4）
+
+背景：`definition_hash` 此前由 agent 私有实现、orchestration 只当不透明 64-hex 记账，
+两份口径一旦漂移就无法核对「重放的是哪份定义」。本版把身份算法与 replay 请求/回执
+形状收编到契约仓（`research/replay.go`），只做纯形状 / 校验 / hash，不做提交或调度。
+
+- `DefinitionInput`（冻结字段集与顺序：`protocol_content_hash` / `strategy` /
+  `strategy_params` / `start_date` / `end_date` / `seed` / `dataset_identity` /
+  `data_version` / `snapshot_source` / `attempt_params`）+ `Validate` +
+  `ComputeDefinitionHash`；
+- 兼容性：`ComputeDefinitionHash` 与 2026-12-12 的 agent 实现**逐字节一致**
+  （nil `attempt_params` 归一 `{}`、nil `data_version` 序列化 `null`），golden 冻结在
+  `research/replay_test.go`（`8b9172d6…a6996` / `d1c72e1e…ca92b9`），存量 trial 的
+  `definition_hash` 不漂移；
+- `ReplayRequest`（`idempotency_key` / `definition_hash` / 可选 `trial_id`）+
+  `Validate`；`ReplayReceipt`（`trial_id` / `attempt` / `parent_job_id` / `status` /
+  `protocol_hash` / `definition_hash` / `idempotent_replay` / `created`）+ `Validate`；
+- 严格解码：`ParseReplayRequest` / `ParseReplayReceipt`（`DisallowUnknownFields` +
+  尾部内容检查 + `Validate`）；多带日期/票池/成本/参数一律 400；
+- 辅助判定：`IsLowerHex64` / `IsLowerHex32`（content_hash / trial_id 口径）；
+- 消费方：agent 的 `Plan.DefinitionHash` 与 orchestration 的 replay 入参校验改为
+  委托本版（pin `v0.33.0`），两侧不再各自维护一份字段集。
+
 ## [v0.32.0] - 2026-12-08
 
 ### 新增（纯加法，导出面 963 → 1008，+45）：`model/` 可选模型与 challenger 纯形状（V3 M4 T1）

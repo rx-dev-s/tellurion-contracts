@@ -818,6 +818,9 @@ promotion/Transition.Validate() error
 research/(*Scalar).UnmarshalJSON([]byte) error
 research/BaseRunSpec struct{Strategy string; StrategyParams map[string]Scalar; StartDate string; EndDate string; InitialCapital float64; CommissionRate float64; SlippageRate float64; FillTiming contracts.FillTiming; Seed int64}
 research/CountingRuleAttempts = "attempts"
+research/DefinitionInput struct{ProtocolContentHash string; Strategy string; StrategyParams map[string]string; StartDate string; EndDate string; Seed int64; DatasetIdentity string; DataVersion *string; SnapshotSource string; AttemptParams map[string]any}
+research/DefinitionInput.ComputeDefinitionHash() (string, error)
+research/DefinitionInput.Validate() error
 research/DomainLabelSpecHash = "tellurion.research.label_spec/v1"
 research/DomainProtocolRefHash = "tellurion.research.protocol_ref/v1"
 research/DomainResearchProtocolHash = "tellurion.research.research_protocol/v1"
@@ -831,6 +834,8 @@ research/ErrInvalidVersion = errors.New("research version is not supported")
 research/ErrUnknownField = errors.New("research payload is not strictly decodable")
 research/EvidenceEligibility string
 research/EvidenceResearchOnly EvidenceEligibility
+research/IsLowerHex32(string) bool
+research/IsLowerHex64(string) bool
 research/LabelRuleStrategyEvaluation LabelType
 research/LabelSpec struct{LabelID string; Version string; LabelType LabelType; ReturnDefinitionRef string; MetricCaliberRef string; PrimaryMetrics []string; BenchmarkRef *string; PredictionHorizonDays int; HoldingHorizonDays int; SignalTime contracts.FillTiming; ExecutionTime contracts.FillTiming; LabelWindow LabelWindow; SuspensionPolicy string; DelistingPolicy string; TradabilityPolicy string; CostTreatment string; OverlapPolicy string; RegistrationMode RegistrationMode; EvidenceEligibility EvidenceEligibility; ContentHash string}
 research/LabelSpec.CanonicalBytes() ([]byte, error)
@@ -854,6 +859,8 @@ research/PITAssertion string
 research/PITNotAsserted PITAssertion
 research/ParseLabelSpec([]byte) (LabelSpec, error)
 research/ParseProtocolRef([]byte) (ProtocolRef, error)
+research/ParseReplayReceipt([]byte) (ReplayReceipt, error)
+research/ParseReplayRequest([]byte) (ReplayRequest, error)
 research/ParseResearchContext([]byte) (ResearchContext, error)
 research/ParseResearchProtocol([]byte) (ResearchProtocol, error)
 research/ParseResearchSpec([]byte) (ResearchSpec, error)
@@ -864,6 +871,10 @@ research/ProtocolRef.Hash() (string, error)
 research/ProtocolRef.Validate() error
 research/RegistrationMode string
 research/RegistrationRetrospectiveReplay RegistrationMode
+research/ReplayReceipt struct{TrialID string; Attempt int; ParentJobID string; Status string; ProtocolHash string; DefinitionHash string; IdempotentReplay bool; Created bool}
+research/ReplayReceipt.Validate() error
+research/ReplayRequest struct{IdempotencyKey string; DefinitionHash string; TrialID string}
+research/ReplayRequest.Validate() error
 research/ResearchContext struct{ProtocolRef ProtocolRef; TrialID string; RegistrationMode RegistrationMode; EvidenceEligibility EvidenceEligibility}
 research/ResearchContext.Validate() error
 research/ResearchProtocol struct{ProtocolID string; Version string; ResearchRef SpecRef; UniverseRef SpecRef; LabelRef SpecRef; SnapshotRef SnapshotRef; BaselineRef *string; BaseRunSpec BaseRunSpec; WFAPlan WFAPlan; PurgeEmbargo run.PurgeEmbargoSpec; ParameterSpace map[string]Scalar; TrialBudget TrialBudget; PrimaryMetric string; SecondaryMetrics []string; RiskConstraints string; CostModelRef string; ExecutionAssumptions string; RandomSeeds []int64; StoppingRules []string; PassFailInconclusiveRules string; RegistrationMode RegistrationMode; EvidenceEligibility EvidenceEligibility; FrozenAt string; ContentHash string}

@@ -80,6 +80,31 @@ func ParseResearchProtocol(raw []byte) (ResearchProtocol, error) {
 	return out, nil
 }
 
+// ParseReplayRequest 严格解码并校验 replay 请求（F4：两侧唯一 wire 形状）。
+func ParseReplayRequest(raw []byte) (ReplayRequest, error) {
+	var out ReplayRequest
+	if err := decodeStrict(raw, &out); err != nil {
+		return ReplayRequest{}, err
+	}
+	if err := out.Validate(); err != nil {
+		return ReplayRequest{}, err
+	}
+	return out, nil
+}
+
+// ParseReplayReceipt 严格解码并校验 replay 回执（调用方仍需核对
+// receipt.DefinitionHash 与请求一致）。
+func ParseReplayReceipt(raw []byte) (ReplayReceipt, error) {
+	var out ReplayReceipt
+	if err := decodeStrict(raw, &out); err != nil {
+		return ReplayReceipt{}, err
+	}
+	if err := out.Validate(); err != nil {
+		return ReplayReceipt{}, err
+	}
+	return out, nil
+}
+
 // ParseProtocolRef 严格解码并校验 ProtocolRef（只校验三元组形状）。
 func ParseProtocolRef(raw []byte) (ProtocolRef, error) {
 	var out ProtocolRef

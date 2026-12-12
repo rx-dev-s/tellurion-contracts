@@ -1132,6 +1132,17 @@ go run ./tools/check_surface_freeze -update # 重生成冻结基线（改签名/
 | `ParseResearchProtocol` | func | stable | 同上 |
 | `ParseProtocolRef` | func | stable | 严格解码 + 三元组形状校验 |
 | `ParseResearchContext` | func | stable | 严格解码 + 坐标形状校验 |
+| `DefinitionInput` | struct | stable | **冻结字段集与顺序**（`protocol_content_hash` / `strategy` / `strategy_params` / `start_date` / `end_date` / `seed` / `dataset_identity` / `data_version` / `snapshot_source` / `attempt_params`）：策略定义身份的全部输入；新增字段必须发新版本，不得改既有语义 |
+| `DefinitionInput.Validate` | method | stable | hash 形状 / strategy / ISO 日期与先后 / dataset_identity / snapshot_source；不重算 hash |
+| `DefinitionInput.ComputeDefinitionHash` | method | stable | 64 位小写 hex；nil `attempt_params` 归一 `{}`、nil `data_version` 序列化 `null`；与 2026-12-12 的 agent 实现**逐字节一致**（golden 冻结在 `research/replay_test.go`） |
+| `ReplayRequest` | struct | stable | replay 唯一 wire 形状：`idempotency_key` + `definition_hash` + 可选 `trial_id`；不带日期/票池/成本/参数（只能来自冻结协议，多带字段由严格解码拒） |
+| `ReplayRequest.Validate` | method | stable | key 非空、`definition_hash` 64 位小写 hex、`trial_id` 32 位小写 hex |
+| `ReplayReceipt` | struct | stable | replay 回执唯一 wire 形状：`trial_id` / `attempt` / `parent_job_id` / `status` / `protocol_hash` / `definition_hash` / `idempotent_replay` / `created` |
+| `ReplayReceipt.Validate` | method | stable | trial_id 32 hex、attempt ≥1、job/status 非空、两个 hash 64 位小写 hex；调用方仍须核对回执 `definition_hash` 与请求一致 |
+| `ParseReplayRequest` | func | stable | 严格解码（`DisallowUnknownFields` + 尾部检查）+ `Validate` |
+| `ParseReplayReceipt` | func | stable | 严格解码 + `Validate` |
+| `IsLowerHex64` | func | stable | 64 位小写 hex 判定（content_hash / definition_hash 口径） |
+| `IsLowerHex32` | func | stable | 32 位小写 hex 判定（trial_id 口径） |
 
 ### `canonical/` — 包 `canonical`（跨仓共享的 canonical 字节原语；2026-12-07 新建，`v0.26.0`）
 
