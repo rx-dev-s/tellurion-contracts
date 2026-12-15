@@ -119,6 +119,20 @@ func (i PackItem) Validate() error {
 	ref := strings.TrimSpace(i.Ref)
 	hash := strings.TrimSpace(i.Hash)
 	reason := strings.TrimSpace(i.Reason)
+	if err := i.validateState(ref, hash, reason); err != nil {
+		return err
+	}
+	if i.Shadow != nil && i.OOS != nil {
+		return fmt.Errorf("class %s 同时带了 shadow 与 oos 结论（一条证据只能是一类，混装会让人挑着信）", i.Class)
+	}
+	if i.Status != StatusPresent && (i.Shadow != nil || i.OOS != nil) {
+		return fmt.Errorf("class %s 报 %s 却带结论本体（没有证据就不得给出结论）", i.Class, i.Status)
+	}
+	return nil
+}
+
+// validateState 校验 status 与 ref/hash/reason 的三态互斥关系。
+func (i PackItem) validateState(ref, hash, reason string) error {
 	switch i.Status {
 	case StatusPresent:
 		if ref == "" || hash == "" {
@@ -144,12 +158,6 @@ func (i PackItem) Validate() error {
 		if reason == "" {
 			return fmt.Errorf("class %s 报 unavailable 必须写明 reason（读不到什么）", i.Class)
 		}
-	}
-	if i.Shadow != nil && i.OOS != nil {
-		return fmt.Errorf("class %s 同时带了 shadow 与 oos 结论（一条证据只能是一类，混装会让人挑着信）", i.Class)
-	}
-	if i.Status != StatusPresent && (i.Shadow != nil || i.OOS != nil) {
-		return fmt.Errorf("class %s 报 %s 却带结论本体（没有证据就不得给出结论）", i.Class, i.Status)
 	}
 	return nil
 }
