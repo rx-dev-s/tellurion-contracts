@@ -7,6 +7,7 @@
 
 | ID | 标题 | 收口日期 | commit | 证据 |
 |---|---|---|---|---|
+| `CONTRACTS-CI-STATICCHECK-S1016` | CI Staticcheck 常红（`marketBarWire` → `MarketBarFields` 的 S1016；只改一处类型转换） | 2026-12-16 | `dfb9d17`（PR #4） | 本文件同节「施工记录」 |
 | `VR-28` | V2.0 W0 契约增量（MarketBar / 特征键 / 事件 / 声明 / 边界，随 MINOR `v0.11.0`；`v0.22.0` 增量） | 2026-12-15 | `e2f8b7f` + `0824f47` / `9788082` | 本文件同节「2026-12-15 核销」 |
 | `CONTRACTS-V2-V43-EVIDENCE-PACK` | V2 晋级证据的两类载荷 + 证据包三态（新增 `evidence/` 包，随 MINOR `v0.18.0`） | 2026-12-01 | 本条施工 commit + 台账 commit | 本文件同节「判据」「下游」 |
 | `CONTRACTS-REQ-02 / AD-1…AD-11 裁决` | 「没填 ≠ 填了零」逐条落地（17 字段改三态 + AD-10 fail-closed，随 MINOR `v0.17.0`） | 2026-12-01 | 本条施工 commit + 台账 commit | 本文件同节「判据」「破坏验证」「下游」 |
@@ -362,3 +363,20 @@
 > `oos` 两类结论证据的键与校验从 analytics 与 orch 各自的实现收口到契约层，并钉死证据包三态
 > （`Pack.Validate` 拒空 items）。消费接线：orchestration（入账 + 证据包读面）、
 > analytics（构造器）、core（B3）。
+
+---
+
+## 2026-12-16 台账归档搬入（CI Staticcheck 单）
+
+> 同批（2026-12-16）已收口 ✅ 自 `docs/TASKS.md` 逐字搬运，未改写、未重算证据；检索索引见本文件顶部表。
+
+#### ✅ CONTRACTS-CI-STATICCHECK-S1016 ｜ CI Staticcheck 在 main 上常红（`marketBarWire` → `MarketBarFields` 建议转换）— 2026-12-16 收口
+
+**施工记录**
+
+- **改了什么**：只改 `domain/market/marketbar.go` 的 `(*MarketBar).UnmarshalJSON` 一处 —— 14 字段的 `MarketBarFields{...}` 结构体字面量（逐字段抄 `w`）换成类型转换 `MarketBarFields(w)`，并留两行注释说明「线格式与构造输入同名同类型、仅 json tag 不同」与「任一侧字段漂移即编译不过」。这是 S1016 的标准修法：两结构体字段名/类型/顺序完全一致（`marketBarWire` 仅多 json tag，tag 在结构体转换中不参与比较），转换合法且语义等价；**不是**刻意不同的字段集，故不写 `//lint:ignore`。
+- **未动**：导出面零变更（`check_api_surface` / `check_surface_freeze` 均未触发基线更新）、wire 字节零变更（字段集与 json tag 一字未改，编码/解码路径不变）、未改任何 golden / `api-surface.txt` / CI 配置 / staticcheck 版本（仍 `v0.8.2`）。
+- **复现（修前）**：`go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...` → 唯一 finding `domain/market/marketbar.go:287:27: should convert w (type marketBarWire) to MarketBarFields instead of using struct literal (S1016)`，`exit status 1`；全仓仅此一处 S1016，无其他 finding。
+- **验证（修后）**：同一命令 `STATICCHECK_EXIT=0`（零输出）；`gofmt -l` 空；`go build ./...` 0；`go vet ./...` 0；`go test ./... -count=1` 全包 `ok`（`TEST_EXIT=0`）；四道护栏 `check_api_surface` / `check_release_matrix` / `check_contract_shape` / `check_surface_freeze` 均 `EXIT=0`。
+- **环境注记**：`conformance` 的 `TestReleaseTagShipsCorpus` 要求本地有 `vX.Y.Z` tag；沙箱初次 clone 未取 tag 时该用例会红。`git fetch --tags origin` 后复跑即绿 —— 属环境缺 tag，与本次改动无关，CI（完整 checkout + tags）不受影响。
+- **边界遵守**：只在本仓；未改消费方 pin、未发版（无契约变更）。
