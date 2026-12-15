@@ -7,6 +7,7 @@
 
 | ID | 标题 | 收口日期 | commit | 证据 |
 |---|---|---|---|---|
+| `VR-28` | V2.0 W0 契约增量（MarketBar / 特征键 / 事件 / 声明 / 边界，随 MINOR `v0.11.0`；`v0.22.0` 增量） | 2026-12-15 | `e2f8b7f` + `0824f47` / `9788082` | 本文件同节「2026-12-15 核销」 |
 | `CONTRACTS-V2-V43-EVIDENCE-PACK` | V2 晋级证据的两类载荷 + 证据包三态（新增 `evidence/` 包，随 MINOR `v0.18.0`） | 2026-12-01 | 本条施工 commit + 台账 commit | 本文件同节「判据」「下游」 |
 | `CONTRACTS-REQ-02 / AD-1…AD-11 裁决` | 「没填 ≠ 填了零」逐条落地（17 字段改三态 + AD-10 fail-closed，随 MINOR `v0.17.0`） | 2026-12-01 | 本条施工 commit + 台账 commit | 本文件同节「判据」「破坏验证」「下游」 |
 | `CONTRACTS-REQ-02` | 「可缺失」数值/时间字段不得用值类型 + 登记式守卫（随 MINOR `v0.16.0`） | 2026-12-01 | `637e86b` + 台账 commit | 本文件同节「判据」「破坏验证」 |
@@ -240,3 +241,21 @@
   5. 把已可选的 `LimitPrice` 登记进必填 ⇒ 红（「已改成可选表达」）。五处还原后复绿。
 - **下游**：`AD-4` / `AD-5` 必须 **core + agent 同批**（报文同一份）。逐仓文件清单见 `CHANGELOG.md` v0.17.0「下游」段。
 
+## ✅ VR-28 ｜ V2.0 W0 契约增量（MarketBar / 特征键 / 事件 / 声明 / 边界）（随 MINOR `v0.11.0` 发出；`v0.22.0` 增量）
+
+> **2026-12-01 裁决**：上条「本仓不新立单」的**前提已变**。`tellurion-docs:docs/design/v2-0-implementation-design.md` §2.2 W0 施工单把 8 个形状显式派到本仓，且每个形状都有 ≥2 消费仓（`MarketBar`/事件 = core + data；`FeatureKey`/目录 = core + agent + strategy；`StrategyManifest` = core + strategy；`parameter_bounds` = core + risk；`IntentEnvelope`/`TimedValue` = core + agent）。按上条自己写的「≥2 仓确需共享」门槛，本仓**接单**；「不新立单」只对未达门槛的 5+1/选包结果继续有效。
+
+- **背景与依据**：V-28.P1/P2/P3/P5/P6、V-18.P1、V-19.P1、V-23.P2、V-02.P2、V-29.P1/P4、V-33.P2；ADR-044 D2（一套事件词汇）、ADR-046 D1（只增三个可选规则族）、ADR-047 D2（不改 `run_spec_hash` 口径）。
+- **落点**：`domain/market/marketbar.go`、`domain/market/event.go`、`domain/market/unit.go`、`domain/feature.go`、`domain/timed.go`、`domain/version.go`、`domain/intent.go`、`run/manifest.go`、`risk/parameter_bounds.go`、`engine/provenance.go`（只加可选帧）、`conformance/cases.json` + `conformance/marketbar_test.go`。
+- **判据**：`TestMarketBar` / `TestNullSemantics` / `TestStandardEvent` / `TestFeatureKey` / `TestContractVersioning` / `TestTimedValue` / `TestIntentEnvelope` / `TestManifest` / `TestParameterBounds` / `TestRunSpecHashManifest` / `TestMarketBarContract`；另 `risk/snapshot_test.go` 的 `14ecab86…` 旧向量与 `engine` 历史向量必须**不改断言仍绿**（口径未变的证据）。
+- **依赖与顺序**：本仓先发（core / data / agent / strategy 的 W0 条目都 import 本仓新符号）；本仓导出面 391 → 574，`docs/api-surface.txt` 已 `-update`，`docs/API.md` 机器核对区已补齐。
+- **裁决与风险**：`V-12.P1`（W2）写的是 `contracts:engine/event.go`，与 `V-18.P1`（W0）的 `domain/market/event.go` 指向同一套词汇 —— 按 ADR-044 D2「只允许一套名字」取 W0 落点，`V-12.P1` 施工时**只做消费侧接线，不得另建第二套事件类型**（W2 开工前先复核本条）。`RunSpecInput.StrategyManifestHash` 采用「空值不写帧」，历史 hash 不变；若下游要求「无声明即拒绝」，那是执行侧启动校验（core `pkg/strategy`）的职责，不在契约编码里做。
+- **2026-12-01 增量（`v0.22.0`）**：`parameter_bounds` 补可选 `participation_cap`（`*float64`，`(0,1]`；I-V34 流动性门的上限来源）。三态：`nil` = **未登记**（门不在适用集，不启用、不拒跑、不 503，也禁止读成「无限」）、`(0,1]` = 上限、显式 `0`/负/NaN/Inf/`>1` = 非法；**不得用 `daily_turnover_cap` 顶替**（量纲不同）。判据 `TestParticipationCap_ThreeState_AD10`；旧向量 `873523e7…` / `14ecab86…` / `63d60b0f…` 零改动。**发布顺序**：本仓打标推送 → core 升 pin（`DisallowUnknownFields` 下不得反向）→ risk 服务零代码改动。
+
+
+**2026-12-15 核销（只回写台账、不改代码）**
+
+- **tag / commit**：`v0.11.0` → `0824f47`（2026-12-01，release commit「W1-01 发版账 v0.11.0」）、`v0.22.0` → `9788082`（2026-12-01，`parameter_bounds.participation_cap` 增量）；两个 tag 均已在远端。
+- **W0 判据（`e2f8b7f` 实跑，2026-12-15 复核）**：11 条判据用例全绿 —— `TestMarketBar` / `TestNullSemantics` / `TestStandardEvent` / `TestFeatureKey` / `TestContractVersioning` / `TestTimedValue` / `TestIntentEnvelope` / `TestManifest` / `TestParameterBounds` / `TestRunSpecHashManifest` / `TestMarketBarContract`（`go test ./... -run '...' -count=1`，`domain` / `domain/market` / `conformance` / `risk` / `run` 均 `ok`）。
+- **护栏（`e2f8b7f` 实跑）**：`check_api_surface` 574/574 ✅、`check_surface_freeze` 563 = 563 ✅、`check_contract_shape` ✅；`check_release_matrix` 在该提交上因**当前** tag 集合已含 `v0.12.0+`（旧提交的 CHANGELOG / 矩阵尚未收录）而伪红，`v0.11.0` 自身在 CHANGELOG 与兼容矩阵中均有对应条目（发版提交 `0824f47` 上 `check_api_surface` 576/576、`check_surface_freeze` 565 = 565、`check_contract_shape` 均绿）。
+- **增量复核**：`v0.22.0` 的 `risk/parameter_bounds.go` 含 `ParticipationCap *float64` + `(0,1]` 校验（`git show v0.22.0:risk/parameter_bounds.go`）。
