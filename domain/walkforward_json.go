@@ -162,7 +162,7 @@ func marshalValue(v any) (json.RawMessage, error) {
 		items := make([]any, 0, rv.Len())
 		for i := 0; i < rv.Len(); i++ {
 			elem := rv.Index(i).Interface()
-			var payload any = elem
+			var payload any
 			if m, ok := elem.(json.Marshaler); ok {
 				raw, err := m.MarshalJSON()
 				if err != nil {
