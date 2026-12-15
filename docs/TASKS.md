@@ -12,20 +12,22 @@ verified-by: 2026-12-16 台账瘦身（docs-governance）：V3.0 M3 三单（`CT
 
 ## 一、未做 / 挂起 / 外部依赖
 
-> **2026-12-16 台账状态**：契约单已全部收口并归档（V3.0 M3 三单 / M4 单 / `CONTRACTS-V3-M0-RESEARCH` 原文逐字移入 [`docs/archive/tasks-archive-2026-12.md`](archive/tasks-archive-2026-12.md)，索引见该文件顶部表）；活跃层只剩 1 条 `⬜ CONTRACTS-CI-STATICCHECK-S1016`（CI Staticcheck 在 main 上常红，见下条）。此前线索：2026-11-13 `CT-COVERAGE-FLOOR` 已收口 ✅，原文与施工记录见归档「2026-11-13 收口」节；`X-OPENAPI-INGEST` 已按主任裁决 A **作废（不计完成）并逐字移入归档**（索引见 [`docs/archive/tasks-archive-2026-11.md`](archive/tasks-archive-2026-11.md) 顶部表，原文在末节）；`CT-06-ALIAS-EXIT`（2026-11-11：删除 6 个 `domain` 根别名，随 `v0.10.0` 发版）的原文与实测输出亦在归档末节。
+> **2026-12-16 台账状态**：契约单已全部收口并归档（V3.0 M3 三单 / M4 单 / `CONTRACTS-V3-M0-RESEARCH` 原文逐字移入 [`docs/archive/tasks-archive-2026-12.md`](archive/tasks-archive-2026-12.md)，索引见该文件顶部表）；`CONTRACTS-CI-STATICCHECK-S1016` 同日收口 ✅（施工记录见下条），活跃层无开放项。此前线索：2026-11-13 `CT-COVERAGE-FLOOR` 已收口 ✅，原文与施工记录见归档「2026-11-13 收口」节；`X-OPENAPI-INGEST` 已按主任裁决 A **作废（不计完成）并逐字移入归档**（索引见 [`docs/archive/tasks-archive-2026-11.md`](archive/tasks-archive-2026-11.md) 顶部表，原文在末节）；`CT-06-ALIAS-EXIT`（2026-11-11：删除 6 个 `domain` 根别名，随 `v0.10.0` 发版）的原文与实测输出亦在归档末节。
 >
 > **2026-12-01 收口**：`VR-29`（v0.13.0 三笔契约缺口：`parameter_bounds` 熔断可选阈值 / 名单内容 hash 下沉 / `WalkForwardParams` 补 json tag）原文与施工记录见 [`docs/archive/tasks-archive-2026-12.md`](archive/tasks-archive-2026-12.md)（不占活跃层）。`CONTRACTS-V2-V40-SLIPPAGE-DEFAULT-SINGLE-TRUTH`（滑点默认单一化，随 MINOR `v0.14.0` 发出）、`CONTRACTS-REQ-01`（wire json tag 守卫，随 MINOR `v0.15.0` 发出）与 `CONTRACTS-REQ-02`（可缺失字段三态，随 MINOR `v0.16.0` 发出）与其收尾腿 `AD-1…AD-11 裁决`（随 MINOR `v0.17.0` 发出，17 字段改三态 + AD-10 fail-closed）同日收口，原文见同一归档文件。`VR-28` 亦于 2026-12-15 核销（证据见归档同条「2026-12-15 核销」节），活跃层当前无进行中的契约单。
 
 > **2026-12-15 收口**：`VR-28`（V2.0 W0 契约增量，随 MINOR `v0.11.0` 发出，`v0.22.0` 补 `participation_cap` 增量）原文与施工记录见 [`docs/archive/tasks-archive-2026-12.md`](archive/tasks-archive-2026-12.md)；核销证据（tag / commit / 四道护栏 / W0 十一条判据）见该条「2026-12-15 核销」节。活跃层不再保留该条。
 
-#### ⬜ CONTRACTS-CI-STATICCHECK-S1016 ｜ CI Staticcheck 在 main 上常红（`marketBarWire` → `MarketBarFields` 建议转换）
+#### ✅ CONTRACTS-CI-STATICCHECK-S1016 ｜ CI Staticcheck 在 main 上常红（`marketBarWire` → `MarketBarFields` 建议转换）— 2026-12-16 收口
 
-- **① 目标**：把本仓 CI 的 `staticcheck@v0.8.2` 步从常红修回绿，使 PR 门禁重新具备判据意义。
-- **② 上下文**：2026-12-16 台账瘦身时实测 —— `main` 最近 5 次 CI run 全部 `failure`，失败步都是 `Staticcheck`，唯一 finding = `domain/market/marketbar.go:287:27: should convert w (type marketBarWire) to MarketBarFields instead of using struct literal (S1016)`。本仓本地 `go build/vet/test`、四道 `tools/check_*` 与 `gofmt -l` 均绿，只有 CI 的 staticcheck 步红。
-- **③ 要求**：按 S1016 建议改那一处转换（或在**确有必要**保留字面量时写 `//lint:ignore` 并说明为什么不能转换，例如字段集刻意不同）；不改导出面、不改 wire 字节、不动任何 golden / `api-surface.txt`。
-- **④ 约束与非目标**：只改该文件的那一处；不顺手升级 staticcheck 版本（版本由 `X-CI-BASELINE-PIN` 钉死，升级是显式动作）；不改 CI 配置来跳过该步。
-- **⑤ 验收**：`go build ./... && go vet ./... && go test ./... -count=1 -p 1` 绿；`go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...` 退出码 0；四道仓内护栏仍 0；CI 的 `Build & Test` 变绿。
-- **⑥ 边界**：只在本仓；不改消费方 pin、不发版（除非同时有契约变更）。
+**施工记录**
+
+- **改了什么**：只改 `domain/market/marketbar.go` 的 `(*MarketBar).UnmarshalJSON` 一处 —— 14 字段的 `MarketBarFields{...}` 结构体字面量（逐字段抄 `w`）换成类型转换 `MarketBarFields(w)`，并留两行注释说明「线格式与构造输入同名同类型、仅 json tag 不同」与「任一侧字段漂移即编译不过」。这是 S1016 的标准修法：两结构体字段名/类型/顺序完全一致（`marketBarWire` 仅多 json tag，tag 在结构体转换中不参与比较），转换合法且语义等价；**不是**刻意不同的字段集，故不写 `//lint:ignore`。
+- **未动**：导出面零变更（`check_api_surface` / `check_surface_freeze` 均未触发基线更新）、wire 字节零变更（字段集与 json tag 一字未改，编码/解码路径不变）、未改任何 golden / `api-surface.txt` / CI 配置 / staticcheck 版本（仍 `v0.8.2`）。
+- **复现（修前）**：`go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...` → 唯一 finding `domain/market/marketbar.go:287:27: should convert w (type marketBarWire) to MarketBarFields instead of using struct literal (S1016)`，`exit status 1`；全仓仅此一处 S1016，无其他 finding。
+- **验证（修后）**：同一命令 `STATICCHECK_EXIT=0`（零输出）；`gofmt -l` 空；`go build ./...` 0；`go vet ./...` 0；`go test ./... -count=1` 全包 `ok`（`TEST_EXIT=0`）；四道护栏 `check_api_surface` / `check_release_matrix` / `check_contract_shape` / `check_surface_freeze` 均 `EXIT=0`。
+- **环境注记**：`conformance` 的 `TestReleaseTagShipsCorpus` 要求本地有 `vX.Y.Z` tag；沙箱初次 clone 未取 tag 时该用例会红。`git fetch --tags origin` 后复跑即绿 —— 属环境缺 tag，与本次改动无关，CI（完整 checkout + tags）不受影响。
+- **边界遵守**：只在本仓；未改消费方 pin、未发版（无契约变更）。
 
 #### 常设口径（非待办）：2026-11-30 v2.0 门禁 —— 本仓不新立单（附理由）
 
