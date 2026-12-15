@@ -284,22 +284,9 @@ func (b *MarketBar) UnmarshalJSON(raw []byte) error {
 	if err := dec.Decode(&w); err != nil {
 		return fmt.Errorf("market: MarketBar 解码: %w", err)
 	}
-	bar, err := NewMarketBar(MarketBarFields{
-		TimestampUTCms: w.TimestampUTCms,
-		Symbol:         w.Symbol,
-		Open:           w.Open,
-		High:           w.High,
-		Low:            w.Low,
-		Close:          w.Close,
-		Volume:         w.Volume,
-		IsTradable:     w.IsTradable,
-		AdjustFactor:   w.AdjustFactor,
-		TradingStatus:  w.TradingStatus,
-		Frequency:      w.Frequency,
-		VisibleAt:      w.VisibleAt,
-		PriceUnit:      w.PriceUnit,
-		VolumeUnit:     w.VolumeUnit,
-	})
+	// 线格式与构造输入字段集一一对应（同名同类型，仅 json tag 不同），直接转换；
+	// 两边任一侧字段漂移，这里当场编译不过。
+	bar, err := NewMarketBar(MarketBarFields(w))
 	if err != nil {
 		return err
 	}
