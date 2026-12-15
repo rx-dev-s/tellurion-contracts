@@ -14,6 +14,11 @@
 | `CONTRACTS-REQ-01` | wire 结构体显式 json tag + 守卫（随 MINOR `v0.15.0`） | 2026-12-01 | `b69a08d` + 台账 commit | 本文件同节「判据」「破坏验证」 |
 | `CONTRACTS-V2-V40-SLIPPAGE-DEFAULT-SINGLE-TRUTH` | 滑点默认单一化（paper 与引擎同取 0.001，随 MINOR `v0.14.0`） | 2026-12-01 | `eea84ad` + 台账 commit | 本文件同节「施工记录」 |
 | `VR-29` | v0.13.0 契约缺口补丁（熔断阈值 / 名单 hash 下沉 / 切窗参数 tag） | 2026-12-01 | `9b9f687` / `ea01b65` / `ec5b37d` + 发版账 commit | 本文件同节「施工记录」 |
+| `CT-V3-M4-MODEL-SHAPES` | 模型 / 校准 / 服务 / 评估 / 回退五形状纯形状（新增 `model/` 包，随 MINOR `v0.32.0`） | 2026-12-08 | 本条施工 commit + 台账 commit | 本文件同节「收口」「实施选择」 |
+| `CT-V3-M3-LIFECYCLE-SHAPES` | 退役八态 + 边表 + Transition / Trigger 纯形状（新增 `lifecycle/` 包，随 MINOR `v0.31.0`） | 2026-12-08 | 本条施工 commit + 台账 commit | 本文件同节「收口」「两条分层澄清」 |
+| `CT-V3-M3-MONITOR-SHAPES` | 五维实际 vs 预期纯形状（新增 `monitor/` 包，随 MINOR `v0.30.0`） | 2026-12-08 | 本条施工 commit + 台账 commit | 本文件同节「收口」 |
+| `CT-V3-M3-DUALRUN-SHAPES` | 双跑 Spec / Tolerance / DailyRecord / DiffConclusion / AuthoritySwitch（新增 `dualrun/` 包，随 MINOR `v0.29.0`） | 2026-12-08 | 本条施工 commit + 台账 commit | 本文件同节「收口」 |
+| `CONTRACTS-V3-M0-RESEARCH` | V3 M0-01 研究协议四对象下沉（新增 `research/` 包，随 MINOR `v0.25.0` + PATCH `v0.25.1`） | 2026-12-06 | 本条施工 commit + 发版账 commit | 本文件同节（收口说明）；另见 `CHANGELOG.md` `[v0.25.0]` 与 `docs/API.md` §5.12 |
 
 ---
 
@@ -259,3 +264,101 @@
 - **W0 判据（`e2f8b7f` 实跑，2026-12-15 复核）**：11 条判据用例全绿 —— `TestMarketBar` / `TestNullSemantics` / `TestStandardEvent` / `TestFeatureKey` / `TestContractVersioning` / `TestTimedValue` / `TestIntentEnvelope` / `TestManifest` / `TestParameterBounds` / `TestRunSpecHashManifest` / `TestMarketBarContract`（`go test ./... -run '...' -count=1`，`domain` / `domain/market` / `conformance` / `risk` / `run` 均 `ok`）。
 - **护栏（`e2f8b7f` 实跑）**：`check_api_surface` 574/574 ✅、`check_surface_freeze` 563 = 563 ✅、`check_contract_shape` ✅；`check_release_matrix` 在该提交上因**当前** tag 集合已含 `v0.12.0+`（旧提交的 CHANGELOG / 矩阵尚未收录）而伪红，`v0.11.0` 自身在 CHANGELOG 与兼容矩阵中均有对应条目（发版提交 `0824f47` 上 `check_api_surface` 576/576、`check_surface_freeze` 565 = 565、`check_contract_shape` 均绿）。
 - **增量复核**：`v0.22.0` 的 `risk/parameter_bounds.go` 含 `ParticipationCap *float64` + `(0,1]` 校验（`git show v0.22.0:risk/parameter_bounds.go`）。
+
+---
+
+## 2026-12-16 台账瘦身搬入（V3.0 M3 / M4 契约单与 M0 研究协议）
+
+#### 2026-12-08 V3.0 M3 契约增量（三单，已授权施工）
+
+> 来源：`tellurion-docs:docs/design/v3-0-m3-implementation-design.md` §4（字段级契约）、§5（身份与 canonical）、§9（T1 / T7 / T11）；用户 2026-12-08 授权 M3 施工（D-1~D-7 按设计落笔）。三单均只加纯形状 + `Validate` + canonical，不持状态、不写 DB、不改 M2 既有 golden。
+
+##### `CT-V3-M3-DUALRUN-SHAPES` ｜ 双跑 Spec / Tolerance / DailyRecord / DiffConclusion / AuthoritySwitch [P0] ✅ 2026-12-08（`v0.29.0`）
+
+- **① 目标**：新增 `dualrun/` 包，冻结双跑五组纯形状 + `Validate` + canonical/hash，供 orchestration / core / analytics 共用（设计 §4.1）。
+- **② 上下文**：M2 已发 `v0.28.0`；canonical 复用仓内既有原语（不新写第二套）；域标签：`tellurion.dualrun.spec/v1`、`tellurion.dualrun.tolerance/v1`、`tellurion.dualrun.daily/v1`、`tellurion.dualrun.authority_switch/v1`（设计 §5）。
+- **③ 要求**：① `Spec` 16 必填字段，`dual_run_id` 32 hex、两定义 hash 64 hex、`authority_freeze_id` 缺失即拒，`spec_hash` 不入自身 canonical；② `Tolerance` 五维（returns/exposure/fills/risk/stability）每维 ≥1 条、`abs/rel` 不同时为 0、`min_samples ≥1`、`(dimension,metric)` 不重复且升序入 canonical；③ `DailyRecord` 的 `DiffConclusion` 四值闭集，`inconsistent_attributed` 必带四类归因（cost/timing/constraint/approximation，去重升序），`inconclusive` 必带 reason，`consistent` 不得带 `exceed_items`，任一链 `status != ok` ⇒ `unavailable`；④ `AuthoritySwitch` append-only 形状：`from/to` hash + `from_freeze_id` + `dual_run_id` + `diff_ref/hash` + `candidate_evidence_id` + 人类 approver + `rollback_to == from_freeze_id`。
+- **④ 约束与非目标**：不引业务依赖、不持状态、不写 DB；不改 `evidence/bundle.go` 的 7 类与既有 golden；不建第二套 canonical；未知枚举 / 未知字段 / 非 v1 一律拒。
+- **⑤ 验收**：`go build ./...`、`go vet ./...`、`gofmt -l .`（空）、`go test ./... -count=1 -p 1` 全绿；golden 向量手工 canonical 对拍；`spec_hash` / `tolerance.content_hash` / `switch_hash` 可复算；发 tag 前跑仓内四道护栏（api surface / release matrix / contract shape / surface freeze）。破坏验证 3 条（容差改值不换 hash / 未知结论放行 / `unavailable` 折 `absent`），独立 worktree 真做。
+- **⑥ 边界**：只做 `tellurion-contracts/dualrun`；orchestration / core / analytics 的消费接线各自单，本仓不改消费者 pin。
+- **收口（2026-12-08，`v0.29.0`）**：`dualrun/` 6 源文件 + 5 测试文件落地；导出面 848 → 899（+51），`api-surface.txt` 既有行零改动；四条 golden 由独立手写 canonical 串复算后写死；破坏验证 3 条在隔离 worktree 真做真还原。与设计的三处实施选择（`equity *float64`、集合排副本、`inconclusive/unavailable` 均强制 reason + `from != to`）已写入 `docs/API.md` 包节。下游消费接线：orchestration T2 / core T3 / analytics T4 各自单。
+
+##### `CT-V3-M3-MONITOR-SHAPES` ｜ 五维实际 vs 预期纯形状 [P1] ✅ 2026-12-08（`v0.30.0`）
+
+- **① 目标**：新增 `monitor/` 包：`ActualVsExpected` / `Dimension` / `MetricPair`，恰好五维（设计 §4.2）。
+- **② 上下文**：指标计算归 core（ADR-048），本仓只冻结跨仓形状；三态 `present/absent/unavailable` 与 M2 bundle 同口径；域标签 `tellurion.monitor.actual_expected/v1` 与 `…actual_expected_id/v1`（设计 §5）。
+- **③ 要求**：`dimensions` 恰好 5 条按名升序，缺维即拒（组装腿 bug，不是 `absent`）；`present` 每维 `actual_ref` + `expected_ref` 必须带 `scheme://` 与 hash；`unavailable` 不得带任何数值；`coverage` 三值 `complete/incomplete/unavailable`；`snapshot_id` 由 canonical 派生，`content_hash` 排除自身与 `snapshot_id`。
+- **④ 约束与非目标**：不算指标、不写库、不改 EvidenceBundle v1；不新增第二套三态。
+- **⑤ 验收**：build / vet / gofmt / test 全绿；golden；破坏验证 2 条（缺维补 0 / `unavailable` 降 `absent`）。
+- **⑥ 边界**：只做 `tellurion-contracts/monitor`；core 计算与 analytics 报告各自单。
+- **收口（2026-12-08，`v0.30.0`）**：`monitor/` 2 源文件 + 2 测试文件落地；导出面 899 → 925（+26），`api-surface.txt` 既有行零改动；golden 由手写 canonical 串独立复算后写死；`conformance` 登记三个 wire 根；破坏验证 2 条在隔离 worktree 真做真还原。实施选择（`absent`/`unavailable` 必须空 metrics、`delta` 自洽、`ToleranceStatus` 三值由本包定义、维度名复用 `dualrun.Dimension` 词表）已写入 `docs/API.md` 包节。下游消费：core T8 / analytics T9 / orchestration T10 各自单。
+
+##### `CT-V3-M3-LIFECYCLE-SHAPES` ｜ 退役八态 + 边表 + Transition / Trigger 纯形状 [P1] ✅ 2026-12-08（`v0.31.0`）
+
+- **① 目标**：新增 `lifecycle/` 包：8 态 + 合法边表 + `Transition` + `Trigger` + 八类触发词表 + `Validate` + canonical（设计 §4.3、§8.3）。
+- **② 上下文**：退役账归 strategy（D-6），本仓只冻结形状与边表；触发只产事件不迁移；域标签 `tellurion.lifecycle.transition/v1`、`tellurion.lifecycle.trigger/v1`（设计 §5）。
+- **③ 要求**：只允许设计 §8.3 的边，缺边即拒；`reason` / `actor` / `approver` 必填且 `agent:` 身份不得作 approver；`evidence_refs` ≥1 且均为 `scheme://`；退役 / 取代必带 `freeze_id`；`rollback_to` 必须为该定义历史上出现过的非终态；`Trigger` 形状上**不得携带 `to`**。
+- **④ 约束与非目标**：不持状态、不写库、不自动迁移；不定义状态求值算法（当前态由 strategy 从最新迁移行派生）。
+- **⑤ 验收**：build / vet / gofmt / test 全绿；golden；破坏验证 3 条（跳级放行 / 缺 reason 放行 / 触发带 `to` 放行）。
+- **⑥ 边界**：只做 `tellurion-contracts/lifecycle`；strategy 生命周期账与 orchestration 再验证评估器各自单。
+- **收口（2026-12-08，`v0.31.0`）**：`lifecycle/` 4 源文件（`lifecycle.go` / `transition.go` / `trigger.go` / `wire.go`）+
+  4 测试文件落地；导出面 925 → 963（+38），`api-surface.txt` **+38 行、既有行零改动**（914 → 952 行指纹）；
+  两条 golden 由**手写 canonical 串**独立复算后写死（`transition` = `1f713969…`、`trigger` = `dac895e8…`）；
+  边表用「代码 18 条 ↔ 手抄 18 条」双向对拍 + 8×8 = 64 个组合穷举。
+  验收：`go build ./...` / `go vet ./...` / `gofmt -l .`（空）/ `go test ./... -count=1 -p 1` 全绿，
+  四道仓内护栏（`check_api_surface` / `check_surface_freeze` / `check_contract_shape` / `check_release_matrix`）全 0。
+  破坏验证 3 条在**隔离 worktree** 真做真还原（跳级放行 / 缺 reason 放行 / 触发带 `to` 放行），各贴红后复绿。
+- **两条分层澄清（本单落笔，后续与设计冲突以本条为准直到设计升版）**：
+  1. **`rollback_to` 的历史性校验不在契约层**：设计 §4.3 规则 5 要求「必须是该定义历史上出现过的状态」，
+     需要读迁移账（本包零状态）。本包只判「合法且**非终态**」；历史性（以及「回退本身也要走合法边」）
+     归 strategy T12 在落账时校验 —— 契约层判不了，硬判等于伪造一份历史副本。
+  2. **`superseded` 的后继定义引用 v1 不加字段**：用 `evidence_refs` 里的 `strategy-definition://<坐标>`
+     携带后继定义；`freeze_id` 是**新定义**的冻结点（与 `frozen.ComputeFreezeID` 同口径的 32 位小写 hex），
+     不是旧链的。若将来要结构化的 `successor_definition_hash` 字段，是一次显式 MINOR + 设计升版，不在本单夹带。
+
+#### 2026-12-08 V3.0 M4 契约增量（单，已授权施工）
+
+> 来源：`tellurion-docs:docs/design/v3-0-m4-implementation-design.md` §5（字段级契约）、§6（身份与 canonical）、D-2 / D-5 / D-7；用户 2026-12-08 授权 M4（D-1~D-8 已批准）。本单只加纯形状 + `Validate` + canonical，不持状态、不写 DB、不改 M2/M3 既有 golden。
+
+##### `CT-V3-M4-MODEL-SHAPES` ｜ 模型 / 校准 / 服务 / 评估 / 回退五形状纯形状 [P1] ✅ 2026-12-08（`v0.32.0`）
+
+- **① 目标**：新增 `model/` 包，冻结可选模型与 challenger 的五个纯形状 + `Validate` + canonical/hash，供 strategy / orchestration / analytics / core 共用（设计 §5）。
+- **② 上下文**：M3 已发 `v0.31.0`；canonical 复用 `canonical/` 既有原语（不新写第二套）；五条域标签：`tellurion.model.artifact/v1`、`tellurion.model.calibration/v1`、`tellurion.model.serving/v1`、`tellurion.model.evaluation/v1`、`tellurion.model.fallback/v1`（设计 §6）。
+- **③ 要求**：① `ModelArtifactRef` 绑 `definition_hash` + `artifact_hash`（派生、不与定义身份混同），`model_family` 五值闭集、`format` 拒 `plugin`、三坐标 `scheme://`；② `CalibrationRecord` 方法三值闭集、`params` 确定性、`calibration_hash` 不含自身；③ `ServingConfig` 必填 `determinism_seed`、`fallback_policy_ref` 必须指向 `policy_id + hash`；④ `ModelEvaluation` 的 `baseline_ref` / `protocol_ref` 必填（无预注册协议不得评估），`passed` 必带扣费后增量与非空 OOS 指标、`unavailable` 不带任何数值、`inconclusive` 必带 reason、`failed` 与 `passed` 分离；⑤ `FallbackPolicy` 三个 `on_*` 均落 `baseline` / `reject` / `last_known_good:<64hex>`，空值拒（禁止静默保持当前输出）。
+- **④ 约束与非目标**：不训练 / 不推理 / 不评估 / 不回退执行；不持状态、不写库、不读时钟；不扩 EvidenceBundle v1 的 7 类；不建第二套 canonical；不预造族内字段（留在 `extension`）；未知枚举 / 未知字段 / 未知族一律拒。
+- **⑤ 验收**：`go build ./...`、`go vet ./...`、`gofmt -l .`（空）、`go test ./... -count=1 -p 1` 全绿；五条 golden 由本包实算后写死；四道仓内护栏（`check_api_surface` / `check_surface_freeze` / `check_contract_shape` / `check_release_matrix`）全 0；破坏验证 3 条（改字节不换 hash / 未知族类放行 / `unavailable` 带数值放行）在隔离 worktree 真做真还原。
+- **⑥ 边界**：只做 `tellurion-contracts/model`；strategy 存储（T2）/ orchestration 预注册与证据（T3）/ core 基线与推理宿主（T4）/ analytics 报告（T5）各自单，本仓不改消费者 pin。
+- **收口（2026-12-08，`v0.32.0`）**：`model/` 4 源文件（`model.go` / `shapes.go` / `validate.go` / `canonical.go` / `wire.go`）+ 3 测试文件落地；
+  导出面 963 → 1008（+45），`api-surface.txt` **+45 行、既有行零改动**（952 → 997 行指纹）；
+  五条 golden（artifact `a873ef54…`、calibration `bcfd4f32…`、serving `7f0da66c…`、evaluation `702d2fb8…`、fallback `fabc59df…`）由本包实算后写死；
+  `conformance` 登记五个 wire 根（闭包带出 `OOSMetric`）+ 审计包 + 两处必填数值（`model.ServingConfig.DeterminismSeed` / `model.OOSMetric.Value`）。
+  验收：`go build ./...` / `go vet ./...` / `gofmt -l .`（空）/ `go test ./... -count=1 -p 1` 全绿，四道仓内护栏全 0。
+  破坏验证 3 条在**隔离 worktree** 真做真还原（改字节不换 hash 放行 / 未知族类放行 / `unavailable` 带数值放行），各 `exit=1` 后复绿。
+- **实施选择（本单落笔，后续与设计冲突以本条为准直到设计升版）**：
+  1. **派生身份口径**：五条 `Compute*` 均按设计 §6「排除自引用字段」实现 —— `artifact_hash` / `calibration_hash` / `serving_id` / 两个 `content_hash` 都**不进自身 canonical**，由 body 派生；`Validate` 复算比对。
+  2. **族内扩展用字符串键值**：`extension` / `params` 定为 `map[string]string`（键 `[a-z0-9_]`），复杂族内参数由族代码 JSON 编码成字符串 —— 保证 canonical 确定性、不随结构体猜字节。
+  3. **回退动作编码**：`on_*` 为字符串，`last_known_good` 的版本锚以 `last_known_good:<64hex>` 前缀携带（设计 §5.5 未给独立字段，本单不擅自加列）；空值拒以保证「默认基线」只有一种编码。
+  4. **`passed` 收紧**：除设计要求的扣费后增量外，本单额外要求 `passed` 带非空 `oos_metrics` 与非空 `reason`（「相对简单基线有预注册 OOS」在形状层的机械表达）；`failed` 不强制 reason。
+
+#### ✅ CONTRACTS-V3-M0-RESEARCH ｜ V3 M0-01 研究协议四对象下沉（2026-12-06，`v0.25.0`）
+> 已收口：新增 `research/` 包（76 符号，导出面 630 → 706），落 `ResearchSpec` /
+> `UniverseSpec` / `LabelSpec` / `ResearchProtocol` + `ProtocolRef` / `ResearchContext`
+> + `Scalar` / `WFAPlan` + 冻结词表 + 严格 `Validate` / `Parse*` + 五条版本化域标签
+> canonical/hash（排除 `content_hash` / `frozen_at`；数字 ≤6 位小数；时间戳 UTC 秒级 `Z`）。
+> 复用 `run.PurgeEmbargoSpec` / `engine.FillTiming`，**不复制**切窗 / 锁档 /
+> purge-embargo / 指标 / 证据账算法；M0 只允许 `retrospective_replay` + `research_only`
+> + `pit_assertion=not_asserted`。引用分四类（对象 / 版本化外部 / 可空外部 / 来源）。
+> 判据：黄金向量 + 数组排序 + 数字/时间归一 + 严格解码未知键 / 未知枚举 / 非 v1 /
+> hash 缺失与漂移全绿；`build` / `vet` / `test ./...` 与四条 `tools/check_*` 全 0；
+> 仓外临时模块 `go get …/research@v0.25.0` + `go run` 实测可解析。下游（data /
+> analytics / orchestration / agent）并行接线，本仓**不改消费者 pin**。详见
+> `CHANGELOG.md` `[v0.25.0]` 与 `docs/API.md` §5.12。
+
+#### ✅ CONTRACTS-V2-V43-EVIDENCE-PACK ｜ V2 晋级证据的两类载荷 + 证据包三态（2026-12-01，`v0.18.0`）
+
+> 已收口并归档：原文、判据、下游与代价见
+> [`docs/archive/tasks-archive-2026-12.md`](archive/tasks-archive-2026-12.md) 同 ID 节。
+> 一句话：新增 `evidence/` 包（21 符号，导出面 588 → 609），把 `shadow_comparison` /
+> `oos` 两类结论证据的键与校验从 analytics 与 orch 各自的实现收口到契约层，并钉死证据包三态
+> （`Pack.Validate` 拒空 items）。消费接线：orchestration（入账 + 证据包读面）、
+> analytics（构造器）、core（B3）。
